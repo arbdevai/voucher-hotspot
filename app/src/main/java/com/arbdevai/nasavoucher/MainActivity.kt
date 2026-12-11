@@ -186,7 +186,19 @@ fun StatusScreen(state: EngineState, modifier: Modifier = Modifier) {
                     color = Color.White
                 )
                 Text(
-                    "SSID ${Engine.SSID} tanpa password. Halaman login jadi pagarnya.",
+                    if (state.running) {
+                        val ssid = state.activeSsid.ifEmpty { state.settings.ssid }
+                        if (state.activeHasPassword) {
+                            "SSID $ssid pakai password WiFi. Halaman login tetap jadi pagarnya."
+                        } else {
+                            "SSID $ssid tanpa password. Halaman login jadi pagarnya."
+                        }
+                    } else if (state.settings.password.isEmpty()) {
+                        "SSID ${state.settings.ssid} tanpa password. Halaman login jadi pagarnya."
+                    } else {
+                        "SSID ${state.settings.ssid} pakai password WiFi. " +
+                            "Halaman login tetap jadi pagarnya."
+                    },
                     fontSize = 12.sp,
                     color = Color(0xFFD7ECE8)
                 )
@@ -210,8 +222,24 @@ fun StatusScreen(state: EngineState, modifier: Modifier = Modifier) {
                     }
                 )
                 InfoRow("Upstream", state.upstream)
+                InfoRow(
+                    "Hotspot (SSID)",
+                    if (state.running) {
+                        state.activeSsid.ifEmpty { state.settings.ssid }
+                    } else {
+                        state.settings.ssid
+                    }
+                )
                 InfoRow("Gateway", if (state.gateway.isEmpty()) "-" else state.gateway)
                 InfoRow("Subnet", if (state.subnet.isEmpty()) "-" else state.subnet)
+                InfoRow(
+                    "Port portal",
+                    (if (state.running && state.activePort > 0) {
+                        state.activePort
+                    } else {
+                        state.settings.port
+                    }).toString()
+                )
                 InfoRow("Online", state.online.toString())
                 InfoRow(
                     "Limit download",
@@ -252,8 +280,10 @@ fun StatusScreen(state: EngineState, modifier: Modifier = Modifier) {
                     }
                 }
                 if (state.running && state.gateway.isNotEmpty()) {
+                    val adminPort =
+                        if (state.activePort > 0) state.activePort else state.settings.port
                     val adminUrl =
-                        "http://${state.gateway}:${Engine.PORT}/admin?token=${state.adminToken}"
+                        "http://${state.gateway}:$adminPort/admin?token=${state.adminToken}"
                     OutlinedButton(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)

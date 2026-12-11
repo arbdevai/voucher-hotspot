@@ -28,12 +28,16 @@ data class EngineState(
     val bwMbps: Int = 10,
     val adminToken: String = "",
     val message: String = "",
-    val error: String = ""
+    val error: String = "",
+    /** Pengaturan tersimpan (tab Pengaturan). */
+    val settings: HotspotSettings = HotspotSettings(),
+    /** SSID/port yang benar-benar dipakai sesi yang sedang jalan. */
+    val activeSsid: String = "",
+    val activePort: Int = 0,
+    val activeHasPassword: Boolean = false
 )
 
 object Engine {
-    const val SSID = "NASA-VOUCHER"
-    const val PORT = 8080
 
     private val _state = MutableStateFlow(EngineState())
     val state: StateFlow<EngineState> = _state.asStateFlow()
@@ -54,12 +58,30 @@ object Engine {
         _state.value = _state.value.copy(
             adminToken = token,
             bwMbps = db!!.bwLimit(),
-            online = db!!.listSessions().size
+            online = db!!.listSessions().size,
+            settings = db!!.loadSettings()
         )
         refreshUpstream()
     }
 
     fun requireDb(): VoucherDb = db ?: error("Engine belum di-init")
+
+    fun settings(): HotspotSettings = requireDb().loadSettings()
+
+    /**
+     * Simpan pengaturan dari tab Pengaturan.
+     * Mengembalikan pesan error untuk ditampilkan, atau null kalau tersimpan.
+     * Harga/brand/prefix berlaku langsung; SSID/port/password berlaku
+     * saat Start berikutnya (sesi yang sedang jalan tidak diganggu).
+     */
+    fun saveSettings(settings: HotspotSettings): String? {
+        val normalized = settings.normalized()
+        val error = normalized.validationError()
+        if (error != null) return error
+        requireDb().saveSettings(normalized)
+        _state.value = _state.value.copy(settings = normalized)
+        return null
+    }
 
     fun adminToken(): String = _state.value.adminToken
 
@@ -203,30 +225,73 @@ object Engine {
         return "$netIp/$prefix"
     }
 
+    /** Kutip satu argumen shell dengan aman (SSID/password bisa berisi spasi). */
+    private fun shellQuote(value: String): String =
+        "'" + value.replace("'", "'\\''") + "'"
+
+    /**
+     * Cek port portal bebas dipakai SEBELUM menyalakan apa pun.
+     * Mengembalikan true kalau port sedang dipakai proses lain.
+     */
+    private fun isPortInUse(port: Int): Boolean {
+        return try {
+            java.net.ServerSocket().use { probe ->
+                probe.reuseAddress = true
+                probe.bind(java.net.InetSocketAddress(port))
+            }
+            false
+        } catch (_: java.net.BindException) {
+            true
+        } catch (_: Exception) {
+            // Error lain saat probe: jangan blokir Start, error aslinya
+            // akan muncul (dengan pesan ramah) saat server benar-benar bind.
+            false
+        }
+    }
+
     fun start() {
         val ctx = appContext ?: return
         if (_state.value.running || _state.value.busy) return
         _state.value = _state.value.copy(busy = true, error = "", message = "Menyalakan hotspot...")
         thread(name = "engine-start") {
             try {
+                val cfg = settings()
+                val cfgError = cfg.validationError()
+                if (cfgError != null) {
+                    fail("Pengaturan belum valid: $cfgError Perbaiki di tab Pengaturan.")
+                    return@thread
+                }
                 val rootOk = RootShell.checkRoot()
                 _state.value = _state.value.copy(rootOk = rootOk)
                 if (!rootOk) {
                     fail("Root tidak tersedia. Aplikasi ini wajib Magisk root.")
                     return@thread
                 }
+                // Pre-flight 1: hotspot lain sudah jalan?
                 if (ap0Address() != null) {
                     fail(
-                        "Hotspot sudah aktif di luar aplikasi (ap0 sudah punya IP). " +
+                        "Hotspot sudah aktif di luar aplikasi. " +
                             "Matikan hotspot itu dulu, lalu tekan Start di sini."
                     )
                     return@thread
                 }
+                // Pre-flight 2: port portal sedang dipakai proses lain?
+                // (Kejadian nyata: server lama masih memegang port dan pengguna
+                // hanya melihat error mentah bind EADDRINUSE. Jangan terulang.)
+                if (isPortInUse(cfg.port)) {
+                    fail(
+                        "Port ${cfg.port} sedang dipakai aplikasi/server lain. " +
+                            "Matikan dulu, atau ganti port di Pengaturan."
+                    )
+                    return@thread
+                }
                 refreshUpstream()
-                val startResult = RootShell.exec(
-                    "cmd wifi start-softap $SSID open",
-                    timeoutSec = 30
-                )
+                val softapCmd = if (cfg.password.isEmpty()) {
+                    "cmd wifi start-softap ${shellQuote(cfg.ssid)} open"
+                } else {
+                    "cmd wifi start-softap ${shellQuote(cfg.ssid)} wpa2 ${shellQuote(cfg.password)}"
+                }
+                val startResult = RootShell.exec(softapCmd, timeoutSec = 30)
                 var ap: Pair<String, String>? = null
                 val deadline = System.currentTimeMillis() + 20_000
                 while (System.currentTimeMillis() < deadline) {
@@ -244,15 +309,23 @@ object Engine {
                 }
                 val (gateway, subnet) = ap
                 RootShell.exec("echo 1 > /proc/sys/net/ipv4/ip_forward", timeoutSec = 10)
-                installBaseRules(gateway, subnet)
+                installBaseRules(gateway, subnet, cfg.port)
                 if (requireDb().bwLimit() > 0) ensureHtbRoot()
-                val srv = PortalServer(ctx, gateway, subnet)
+                val srv = PortalServer(ctx, gateway, subnet, cfg.port)
                 try {
                     srv.start()
-                } catch (e: Exception) {
-                    removeBaseRules(gateway, subnet)
+                } catch (e: java.net.BindException) {
+                    removeBaseRules(gateway, subnet, cfg.port)
                     RootShell.exec("tc qdisc del dev ap0 root 2>/dev/null; cmd wifi stop-softap", timeoutSec = 15)
-                    fail("Server portal gagal jalan di port $PORT: ${e.message}")
+                    fail(
+                        "Port ${cfg.port} sedang dipakai aplikasi/server lain. " +
+                            "Matikan dulu, atau ganti port di Pengaturan."
+                    )
+                    return@thread
+                } catch (e: Exception) {
+                    removeBaseRules(gateway, subnet, cfg.port)
+                    RootShell.exec("tc qdisc del dev ap0 root 2>/dev/null; cmd wifi stop-softap", timeoutSec = 15)
+                    fail("Server portal gagal jalan di port ${cfg.port}. Coba ganti port di Pengaturan.")
                     return@thread
                 }
                 server = srv
@@ -271,18 +344,21 @@ object Engine {
                     busy = false,
                     gateway = gateway,
                     subnet = subnet,
+                    activeSsid = cfg.ssid,
+                    activePort = cfg.port,
+                    activeHasPassword = cfg.password.isNotEmpty(),
                     online = requireDb().listSessions().size,
                     message = if (hasUpstream) {
-                        "Hotspot aktif. Upstream: $upstream."
+                        "Hotspot ${cfg.ssid} aktif di port ${cfg.port}. Upstream: $upstream."
                     } else {
-                        "Hotspot aktif, tapi tidak ada upstream. " +
+                        "Hotspot ${cfg.ssid} aktif di port ${cfg.port}, tapi tidak ada upstream. " +
                             "Pembeli bisa login, tapi internet tidak akan jalan " +
                             "sampai WiFi atau data seluler nyala."
                     },
                     error = ""
                 )
             } catch (e: Exception) {
-                fail("Gagal menyalakan hotspot: ${e.message}")
+                fail("Gagal menyalakan hotspot. Coba lagi, atau periksa pengaturan di tab Pengaturan.")
             }
         }
     }
@@ -298,12 +374,15 @@ object Engine {
                 server = null
                 val gateway = _state.value.gateway
                 val subnet = _state.value.subnet
+                // Port sesi yang sedang jalan (bukan pengaturan terbaru,
+                // yang mungkin sudah diubah untuk Start berikutnya).
+                val port = _state.value.activePort.takeIf { it > 0 } ?: settings().port
                 // Cabut aturan per-sesi dulu, lalu aturan dasar + tc + softap.
                 for (session in requireDb().listSessions()) {
                     blockIpRules(session.ip)
                 }
                 if (gateway.isNotEmpty() && subnet.isNotEmpty()) {
-                    removeBaseRules(gateway, subnet)
+                    removeBaseRules(gateway, subnet, port)
                 }
                 RootShell.exec(
                     "tc qdisc del dev ap0 root 2>/dev/null; cmd wifi stop-softap",
@@ -318,6 +397,9 @@ object Engine {
                     busy = false,
                     gateway = "",
                     subnet = "",
+                    activeSsid = "",
+                    activePort = 0,
+                    activeHasPassword = false,
                     message = "Hotspot mati. Aturan blokir dan limit sudah dicabut.",
                     error = ""
                 )
@@ -335,10 +417,10 @@ object Engine {
         _state.value = _state.value.copy(busy = false, running = false, error = message, message = "")
     }
 
-    private fun installBaseRules(gateway: String, subnet: String) {
+    private fun installBaseRules(gateway: String, subnet: String, port: Int) {
         val rules = listOf(
-            "-t nat -A PREROUTING -s $subnet -d $gateway -p tcp --dport $PORT -j ACCEPT",
-            "-t nat -A PREROUTING -s $subnet -p tcp --dport 80 -j REDIRECT --to-port $PORT",
+            "-t nat -A PREROUTING -s $subnet -d $gateway -p tcp --dport $port -j ACCEPT",
+            "-t nat -A PREROUTING -s $subnet -p tcp --dport 80 -j REDIRECT --to-port $port",
             "-A FORWARD -s $subnet -p udp --dport 53 -j ACCEPT",
             "-A FORWARD -s $subnet -p tcp --dport 53 -j ACCEPT",
             "-A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
@@ -352,10 +434,10 @@ object Engine {
         RootShell.exec(cmd, timeoutSec = 30)
     }
 
-    private fun removeBaseRules(gateway: String, subnet: String) {
+    private fun removeBaseRules(gateway: String, subnet: String, port: Int) {
         val rules = listOf(
-            "-t nat -D PREROUTING -s $subnet -d $gateway -p tcp --dport $PORT -j ACCEPT",
-            "-t nat -D PREROUTING -s $subnet -p tcp --dport 80 -j REDIRECT --to-port $PORT",
+            "-t nat -D PREROUTING -s $subnet -d $gateway -p tcp --dport $port -j ACCEPT",
+            "-t nat -D PREROUTING -s $subnet -p tcp --dport 80 -j REDIRECT --to-port $port",
             "-D FORWARD -s $subnet -p udp --dport 53 -j ACCEPT",
             "-D FORWARD -s $subnet -p tcp --dport 53 -j ACCEPT",
             "-D FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",

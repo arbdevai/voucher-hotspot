@@ -1,7 +1,7 @@
 # NASA Voucher
 
 Aplikasi Android untuk menjual akses internet lewat hotspot HP sendiri dengan
-sistem voucher. Pembeli connect ke hotspot terbuka `NASA-VOUCHER`, diarahkan
+sistem voucher. Pembeli connect ke hotspot `NASA-VOUCHER` (nama dan password bisa diatur), diarahkan
 ke halaman login, memasukkan kode voucher, dan internetnya dibuka selama
 durasi voucher. Setelah durasi habis, akses ditutup otomatis.
 
@@ -41,7 +41,13 @@ manual: install APK, beri akses root, tekan mulai.
 6. Sisa waktu bisa dicek pembeli di `http://<IP-gateway>:8080/status`.
 7. Atur limit download per pembeli dari aplikasi: tanpa batas / 1 / 2 / 5 /
    10 Mbps (default 10), berlaku langsung ke yang sedang online.
-8. Tekan berhenti untuk mematikan hotspot. Semua aturan blokir dicabut
+8. Di tab Pengaturan bisa diubah: nama hotspot (SSID), password hotspot
+   opsional (kosong = terbuka), port portal (ganti kalau port sedang
+   dipakai aplikasi lain), prefix kode voucher, nama brand di halaman
+   login, dan harga paket 1 jam / 3 jam / 1 hari. Harga, brand, dan
+   prefix berlaku langsung; nama hotspot, password, dan port berlaku
+   saat hotspot dinyalakan berikutnya.
+9. Tekan berhenti untuk mematikan hotspot. Semua aturan blokir dicabut
    bersih; jangan matikan paksa aplikasi di tengah jalan supaya tidak ada
    aturan yang tertinggal.
 
@@ -58,8 +64,8 @@ Token itu jangan disebar ke pembeli.
   dibatasi — driver WiFi perangkat acuan menolak ingress policing.
 - HP acuan hanya 2.4 GHz, total sekitar 50 Mbps dibagi semua pembeli.
   Cukup untuk 3-5 orang browsing/YouTube 480p.
-- Harga di halaman portal (Rp2.000/1 jam, Rp5.000/3 jam, Rp10.000/1 hari)
-  masih contoh dan belum final.
+- Harga di halaman portal bisa diatur sendiri di tab Pengaturan
+  (default Rp2.000/1 jam, Rp5.000/3 jam, Rp10.000/1 hari).
 
 ## Build
 

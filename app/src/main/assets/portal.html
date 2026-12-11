@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Login WiFi - NASA VOUCHER</title>
+<title>Login WiFi - {BRAND}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #eef2f1; color: #1a2e2b; line-height: 1.5; }
@@ -67,14 +67,14 @@
       </svg>
     </div>
     <div>
-      <h1>NASA VOUCHER</h1>
+      <h1>{BRAND}</h1>
       <p>WiFi Hotspot &middot; Internet Voucher</p>
     </div>
   </div>
 
   <div class="hero">
     <h2>Internet cepat, bayar pakai voucher.</h2>
-    <p>Masukkan kode voucher kamu, internet langsung aktif. Tanpa password WiFi.</p>
+    <p>Masukkan kode voucher kamu, internet langsung aktif. {PASSWORD_NOTE}</p>
     <div class="trust"><span>Aktif instan</span><span>1 kode = 1 HP</span><span>Tanpa ribet</span></div>
   </div>
 
@@ -85,7 +85,7 @@
     <p class="sub">Kode ada di struk / kartu voucher yang kamu beli.</p>
     <form method="post" action="/login">
       <label for="code">Kode Voucher</label>
-      <input id="code" name="code" placeholder="NASA1234" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+      <input id="code" name="code" placeholder="{PREFIX}1234" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
       <button type="submit">Masuk &amp; Internetan</button>
     </form>
     <p class="fine">Kode hanya bisa dipakai 1 perangkat selama masih aktif.</p>
@@ -95,16 +95,16 @@
     <h3>Cara Pakai</h3>
     <ol class="steps">
       <li><div class="num">1</div><div><b>Beli voucher</b><span>Minta kode ke penjual / kasir.</span></div></li>
-      <li><div class="num">2</div><div><b>Masukkan kode di atas</b><span>Huruf besar semua, contoh: NASA3WUP.</span></div></li>
+      <li><div class="num">2</div><div><b>Masukkan kode di atas</b><span>Huruf besar semua, contoh: {PREFIX}3WUP.</span></div></li>
       <li><div class="num">3</div><div><b>Internet langsung aktif</b><span>Buka YouTube, Google, atau aplikasi lain.</span></div></li>
     </ol>
   </div>
 
   <div class="card">
     <h3>Paket &amp; Harga</h3>
-    <div class="price"><div class="dur">1 Jam<small>Cocok buat sebentar</small></div><div class="amt">Rp2.000</div></div>
-    <div class="price"><div class="dur">3 Jam<span class="badge hot">Paling Laris</span><small>Buat nonton &amp; main game</small></div><div class="amt">Rp5.000</div></div>
-    <div class="price"><div class="dur">1 Hari<span class="badge">Paling Hemat</span><small>Internet seharian penuh</small></div><div class="amt">Rp10.000</div></div>
+    <div class="price"><div class="dur">1 Jam<small>Cocok buat sebentar</small></div><div class="amt">{PRICE_1H}</div></div>
+    <div class="price"><div class="dur">3 Jam<span class="badge hot">Paling Laris</span><small>Buat nonton &amp; main game</small></div><div class="amt">{PRICE_3H}</div></div>
+    <div class="price"><div class="dur">1 Hari<span class="badge">Paling Hemat</span><small>Internet seharian penuh</small></div><div class="amt">{PRICE_1D}</div></div>
   </div>
 
   <p class="footer">Pop-up login tidak muncul? Buka browser lalu ketik alamat gateway hotspot.<br>Butuh bantuan? Tanya penjual di tempat.</p>

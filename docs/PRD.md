@@ -130,8 +130,8 @@ Aturan admin:
   bebas (dinormalisasi: strip dan spasi dibuang, diubah ke huruf besar).
 - Durasi yang bisa dibuat: 10 detik (khusus tes) sampai 1 hari.
   Pilihan jualan yang sudah dipakai: 1 jam, 3 jam, 1 hari. Harga di portal
-  (Rp2.000/1 jam, Rp5.000/3 jam, Rp10.000/1 hari) masih contoh dan belum
-  terkonfirmasi — harus bisa diubah sebelum jualan beneran.
+  bisa diubah di tab Pengaturan (default Rp2.000/1 jam, Rp5.000/3 jam,
+  Rp10.000/1 hari).
 - Satu kode = satu perangkat (diikat ke IP yang pertama memakai). Kode yang
   sedang aktif di perangkat lain ditolak dengan pesan yang jelas. Login ulang
   dari IP yang sama saat masih aktif tidak memperpanjang, hanya menampilkan
@@ -202,7 +202,25 @@ Per client yang login:
 - Berhenti dari notifikasi maupun dari UI harus sama-sama bersih
   (aturan dicabut, hotspot dimatikan).
 
-### 4.10 UI aplikasi
+### 4.10 Pengaturan fleksibel (v1.1.0)
+
+Tab Pengaturan, tersimpan di tabel `settings`, default = perilaku awal:
+
+- Nama hotspot (SSID), default `NASA-VOUCHER`, maks 32 karakter.
+- Port portal, default 8080, validasi 1024-65535. Server HTTP, aturan
+  redirect iptables, dan URL admin mengikuti port ini.
+- Prefix kode voucher, default `NASA`, huruf/angka maks 8 karakter.
+  Kode baru memakai prefix ini; kode lama tetap valid.
+- Nama brand di portal, default `NASA VOUCHER`.
+- Harga paket 1 jam / 3 jam / 1 hari (Rupiah), tampil `RpX.XXX` di portal.
+- Password hotspot opsional: kosong = terbuka; terisi (min 8) = WPA2.
+- Harga/brand/prefix berlaku langsung; SSID/port/password berlaku saat
+  Start berikutnya. UI menyatakan perbedaan ini.
+- Pre-flight Start: hotspot lain sudah aktif (ap0 punya IP) atau port
+  portal dipakai proses lain harus ditolak dengan pesan ramah sebelum
+  softAP/server dinyalakan — bukan error bind mentah.
+
+### 4.11 UI aplikasi
 
 - Jetpack Compose, ringkas, Bahasa Indonesia, tanpa emoji, tanpa warna navy.
 - Layar utama menampilkan: status hotspot (mati/nyala, SSID, IP gateway,

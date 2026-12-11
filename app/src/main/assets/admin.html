@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Manajemen - NASA VOUCHER</title>
+<title>Manajemen - {BRAND}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #eef2f1; color: #1a2e2b; line-height: 1.5; }
@@ -56,7 +56,7 @@
     <div class="logo" aria-hidden="true">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.2" r="1.3" fill="#fff" stroke="none"/></svg>
     </div>
-    <div><h1>NASA VOUCHER</h1><p>Manajemen Hotspot</p></div>
+    <div><h1>{BRAND}</h1><p>Manajemen Hotspot</p></div>
     <div class="right">Gateway<br><b id="gw">—</b><br><span id="now">—</span></div>
   </div>
 
@@ -71,15 +71,15 @@
 
   <div class="card">
     <h2>Buat Voucher Baru</h2>
-    <p class="sub">Kode dibuat otomatis dengan format NASA + 4 karakter, tanpa tanda strip. Langsung bisa dijual.</p>
+    <p class="sub">Kode dibuat otomatis dengan format {PREFIX} + 4 karakter, tanpa tanda strip. Langsung bisa dijual.</p>
     <div class="row">
       <div class="field"><label>Durasi</label>
         <select id="dur">
           <option value="10s">10 detik — buat tes</option>
-          <option value="60">1 jam — Rp2.000</option>
-          <option value="180" selected>3 jam — Rp5.000</option>
-          <option value="360">6 jam — Rp8.000</option>
-          <option value="1440">1 hari — Rp10.000</option>
+          <option value="60">1 jam — {PRICE_1H}</option>
+          <option value="180" selected>3 jam — {PRICE_3H}</option>
+          <option value="360">6 jam</option>
+          <option value="1440">1 hari — {PRICE_1D}</option>
         </select>
       </div>
       <div class="field"><label>Jumlah</label><input type="number" id="count" value="5" min="1" max="20"></div>

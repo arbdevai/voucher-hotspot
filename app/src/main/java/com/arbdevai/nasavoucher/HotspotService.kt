@@ -85,7 +85,7 @@ class HotspotService : Service() {
         )
         val state = Engine.state.value
         val text = buildString {
-            append("SSID ").append(Engine.SSID)
+            append("SSID ").append(state.activeSsid.ifEmpty { state.settings.ssid })
             if (state.gateway.isNotEmpty()) append(" | ").append(state.gateway)
             append(" | ").append(state.upstream)
             append(" | Online ").append(state.online)

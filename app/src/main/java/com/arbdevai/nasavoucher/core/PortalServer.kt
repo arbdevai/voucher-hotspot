@@ -11,13 +11,16 @@ import kotlin.concurrent.thread
 class PortalServer(
     private val context: Context,
     private val gateway: String,
-    private val subnet: String
+    private val subnet: String,
+    private val port: Int
 ) {
     @Volatile private var running = false
     private var socket: ServerSocket? = null
 
     fun start() {
-        val serverSocket = ServerSocket(Engine.PORT)
+        val serverSocket = ServerSocket()
+        serverSocket.reuseAddress = true
+        serverSocket.bind(java.net.InetSocketAddress(port))
         socket = serverSocket
         running = true
         thread(name = "portal-accept", isDaemon = true) {
@@ -106,7 +109,7 @@ class PortalServer(
                     } else if (query["format"] == "text") {
                         respond(out, 200, "text/plain; charset=utf-8", adminText())
                     } else {
-                        respond(out, 200, "text/html; charset=utf-8", asset("admin.html"))
+                        respond(out, 200, "text/html; charset=utf-8", adminHtml())
                     }
                 }
                 method == "POST" && path in setOf(
@@ -147,7 +150,7 @@ class PortalServer(
         val sessions = db.listSessions().joinToString(",") { s ->
             "{\"ip\":${jsonStr(s.ip)},\"code\":${jsonStr(s.code)},\"expires_at\":${jsonStr(s.expiresAt)}}"
         }
-        val json = "{\"gateway\":${jsonStr(gateway)},\"subnet\":${jsonStr(subnet)},\"port\":${Engine.PORT}," +
+        val json = "{\"gateway\":${jsonStr(gateway)},\"subnet\":${jsonStr(subnet)},\"port\":$port," +
             "\"now_wib\":${jsonStr(TimeFmt.nowWib())},\"bw_limit_mbps\":${db.bwLimit()}," +
             "\"vouchers\":[$vouchers],\"sessions\":[$sessions]}"
         respondJson(out, 200, json)
@@ -278,8 +281,33 @@ class PortalServer(
         }
     }
 
+    /**
+     * Ganti placeholder pengaturan di HTML aset dengan nilai tersimpan.
+     * Dibaca ulang tiap halaman disajikan, jadi perubahan brand/harga/prefix
+     * di tab Pengaturan berlaku langsung tanpa restart hotspot.
+     */
+    private fun applySettingsPlaceholders(html: String): String {
+        val s = Engine.settings()
+        return html
+            .replace("{BRAND}", escapeHtml(s.brand))
+            .replace("{PREFIX}", escapeHtml(s.prefix))
+            .replace("{PRICE_1H}", formatRupiah(s.price1Hour))
+            .replace("{PRICE_3H}", formatRupiah(s.price3Hours))
+            .replace("{PRICE_1D}", formatRupiah(s.price1Day))
+            .replace(
+                "{PASSWORD_NOTE}",
+                if (s.password.isEmpty()) {
+                    "Tanpa password WiFi."
+                } else {
+                    "Pakai password WiFi dari penjual."
+                }
+            )
+    }
+
+    private fun adminHtml(): String = applySettingsPlaceholders(asset("admin.html"))
+
     private fun portalHtml(error: String = "", ok: String = ""): String {
-        var html = asset("portal.html")
+        var html = applySettingsPlaceholders(asset("portal.html"))
         html = html.replace(
             "{ERROR}",
             if (error.isEmpty()) "" else "<p class='error'>${escapeHtml(error)}</p>"

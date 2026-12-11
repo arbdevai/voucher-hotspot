@@ -22,10 +22,15 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arbdevai.nasavoucher.core.Engine
+import com.arbdevai.nasavoucher.core.HotspotSettings
 import com.arbdevai.nasavoucher.core.SessionInfo
 import com.arbdevai.nasavoucher.core.TimeFmt
 import com.arbdevai.nasavoucher.core.Voucher
@@ -153,7 +159,8 @@ fun VoucherScreen(modifier: Modifier = Modifier) {
             ) {
                 Text("Buat Voucher Baru", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ink)
                 Text(
-                    "Kode dibuat otomatis: NASA + 4 karakter, tanpa tanda strip.",
+                    "Kode dibuat otomatis: ${Engine.settings().prefix} + 4 karakter, " +
+                        "tanpa tanda strip. Prefix bisa diubah di Pengaturan.",
                     fontSize = 12.sp,
                     color = Muted
                 )
@@ -378,15 +385,64 @@ fun OnlineScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun SettingField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    hint: String = "",
+    keyboardType: KeyboardType = KeyboardType.Text,
+    password: Boolean = false,
+    showPassword: Boolean = false
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            visualTransformation = if (password && !showPassword) {
+                PasswordVisualTransformation()
+            } else {
+                VisualTransformation.None
+            },
+            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, color = Ink)
+        )
+        if (hint.isNotEmpty()) {
+            Text(hint, fontSize = 11.sp, color = Muted)
+        }
+    }
+}
+
+@Composable
 fun SettingsScreen(modifier: Modifier = Modifier) {
-    val options = listOf(
+    val context = LocalContext.current
+    val bwOptions = listOf(
         0 to "Tanpa batas",
         1 to "1 Mbps",
         2 to "2 Mbps",
         5 to "5 Mbps",
         10 to "10 Mbps"
     )
-    var current by remember { mutableIntStateOf(Engine.requireDb().bwLimit()) }
+    var currentBw by remember { mutableIntStateOf(Engine.requireDb().bwLimit()) }
+
+    // Nilai form dimuat sekali dari pengaturan tersimpan.
+    val initial = remember { Engine.settings() }
+    var ssid by remember { mutableStateOf(initial.ssid) }
+    var portText by remember { mutableStateOf(initial.port.toString()) }
+    var prefix by remember { mutableStateOf(initial.prefix) }
+    var brand by remember { mutableStateOf(initial.brand) }
+    var price1Text by remember { mutableStateOf(initial.price1Hour.toString()) }
+    var price3Text by remember { mutableStateOf(initial.price3Hours.toString()) }
+    var price1dText by remember { mutableStateOf(initial.price1Day.toString()) }
+    var password by remember { mutableStateOf(initial.password) }
+    var showPassword by remember { mutableStateOf(false) }
+    var formError by remember { mutableStateOf("") }
+    var savedMessage by remember { mutableStateOf("") }
+
+    fun digitsOnly(text: String, maxLength: Int): String =
+        text.filter { it.isDigit() }.take(maxLength)
 
     Column(
         modifier = modifier
@@ -395,7 +451,150 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        ScreenTitle("Pengaturan", "Batas kecepatan download per HP yang login.")
+        ScreenTitle("Pengaturan", "Nama hotspot, port, kode, brand, harga, dan limit.")
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Hotspot", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text(
+                    "Nama hotspot, password, dan port berlaku saat Start berikutnya. " +
+                        "Hotspot yang sedang jalan tidak berubah.",
+                    fontSize = 12.sp,
+                    color = Muted
+                )
+                SettingField(
+                    label = "Nama hotspot (SSID)",
+                    value = ssid,
+                    onValueChange = { ssid = it.take(32); savedMessage = "" },
+                    hint = "Maksimal 32 karakter. Ini nama WiFi yang dilihat pembeli."
+                )
+                SettingField(
+                    label = "Password hotspot (opsional)",
+                    value = password,
+                    onValueChange = { password = it; savedMessage = "" },
+                    hint = "Kosong = hotspot terbuka, pembeli langsung ke halaman login. " +
+                        "Kalau diisi, minimal 8 karakter.",
+                    password = true,
+                    showPassword = showPassword
+                )
+                OutlinedButton(onClick = { showPassword = !showPassword }) {
+                    Text(
+                        if (showPassword) "Sembunyikan password" else "Tampilkan password",
+                        fontSize = 12.sp,
+                        color = Teal
+                    )
+                }
+                SettingField(
+                    label = "Port portal",
+                    value = portText,
+                    onValueChange = { portText = digitsOnly(it, 5); savedMessage = "" },
+                    hint = "Antara 1024 dan 65535. Ganti kalau port sedang dipakai " +
+                        "aplikasi/server lain, contoh 8888.",
+                    keyboardType = KeyboardType.Number
+                )
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Voucher & Portal", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text(
+                    "Prefix, nama brand, dan harga berlaku langsung setelah disimpan. " +
+                        "Kode lama tetap bisa dipakai.",
+                    fontSize = 12.sp,
+                    color = Muted
+                )
+                SettingField(
+                    label = "Prefix kode voucher",
+                    value = prefix,
+                    onValueChange = {
+                        prefix = it.filter { ch -> ch.isLetterOrDigit() }
+                            .uppercase().take(8)
+                        savedMessage = ""
+                    },
+                    hint = "Huruf/angka saja, maksimal 8 karakter. Kode baru jadi " +
+                        "${prefix.ifEmpty { "NASA" }} + 4 karakter."
+                )
+                SettingField(
+                    label = "Nama brand di portal",
+                    value = brand,
+                    onValueChange = { brand = it.take(40); savedMessage = "" },
+                    hint = "Judul besar di halaman login pembeli."
+                )
+                SettingField(
+                    label = "Harga 1 jam (Rupiah)",
+                    value = price1Text,
+                    onValueChange = { price1Text = digitsOnly(it, 9); savedMessage = "" },
+                    keyboardType = KeyboardType.Number
+                )
+                SettingField(
+                    label = "Harga 3 jam (Rupiah)",
+                    value = price3Text,
+                    onValueChange = { price3Text = digitsOnly(it, 9); savedMessage = "" },
+                    keyboardType = KeyboardType.Number
+                )
+                SettingField(
+                    label = "Harga 1 hari (Rupiah)",
+                    value = price1dText,
+                    onValueChange = { price1dText = digitsOnly(it, 9); savedMessage = "" },
+                    keyboardType = KeyboardType.Number
+                )
+            }
+        }
+
+        if (formError.isNotEmpty()) {
+            Text(formError, fontSize = 12.sp, color = Color(0xFFB91C1C))
+        }
+        if (savedMessage.isNotEmpty()) {
+            Text(
+                savedMessage,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Teal
+            )
+        }
+        Button(
+            onClick = {
+                val settings = HotspotSettings(
+                    ssid = ssid,
+                    port = portText.toIntOrNull() ?: -1,
+                    prefix = prefix,
+                    brand = brand,
+                    price1Hour = price1Text.toLongOrNull() ?: -1L,
+                    price3Hours = price3Text.toLongOrNull() ?: -1L,
+                    price1Day = price1dText.toLongOrNull() ?: -1L,
+                    password = password
+                )
+                val error = Engine.saveSettings(settings)
+                if (error != null) {
+                    formError = error
+                    savedMessage = ""
+                } else {
+                    formError = ""
+                    savedMessage = "Pengaturan tersimpan. Harga, brand, dan prefix " +
+                        "berlaku langsung; nama hotspot, password, dan port " +
+                        "berlaku saat Start berikutnya."
+                    Toast.makeText(context, "Pengaturan tersimpan", Toast.LENGTH_SHORT).show()
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Orange)
+        ) {
+            Text("Simpan Pengaturan", fontSize = 14.sp)
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Color.White)
@@ -405,7 +604,14 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "Pilihan langsung berlaku ke semua yang sedang online.",
+                    "Batas Kecepatan Download",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink
+                )
+                Text(
+                    "Pilihan langsung berlaku ke semua yang sedang online, " +
+                        "tidak perlu tekan Simpan.",
                     fontSize = 12.sp,
                     color = Muted
                 )
@@ -415,11 +621,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    options.forEach { option ->
+                    bwOptions.forEach { option ->
                         FilterChip(
-                            selected = current == option.first,
+                            selected = currentBw == option.first,
                             onClick = {
-                                current = option.first
+                                currentBw = option.first
                                 Engine.setBwLimit(option.first)
                             },
                             label = { Text(option.second, fontSize = 11.sp) }
@@ -427,8 +633,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     }
                 }
                 Text(
-                    if (current > 0) {
-                        "Saat ini: tiap HP dibatasi $current Mbps download."
+                    if (currentBw > 0) {
+                        "Saat ini: tiap HP dibatasi $currentBw Mbps download."
                     } else {
                         "Saat ini: tanpa batas kecepatan."
                     },
@@ -441,12 +647,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     "Upload tidak bisa dibatasi di HP ini. Driver WiFi menolak " +
                         "pembatasan arah upload, sudah dites. Yang dibatasi hanya download, " +
                         "yang memang paling banyak dipakai pembeli.",
-                    fontSize = 12.sp,
-                    color = Muted
-                )
-                Text(
-                    "Harga di halaman login masih contoh: Rp2.000/1 jam, " +
-                        "Rp5.000/3 jam, Rp10.000/1 hari.",
                     fontSize = 12.sp,
                     color = Muted
                 )

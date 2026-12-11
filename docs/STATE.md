@@ -6,6 +6,20 @@ Requirement lengkap ada di `docs/PRD.md`.
 
 ## Status saat ini
 
+- v1.1.0 (pengaturan fleksibel): nama hotspot (SSID), port portal, prefix
+  kode, nama brand portal, harga paket (1 jam/3 jam/1 hari), dan password
+  hotspot opsional (WPA2, kosong = terbuka) bisa diubah di tab Pengaturan
+  dan tersimpan di tabel `settings`. Default sama dengan v1.0.0
+  (NASA-VOUCHER, port 8080, prefix NASA, brand NASA VOUCHER,
+  Rp2.000/Rp5.000/Rp10.000, tanpa password). Harga/brand/prefix berlaku
+  langsung (placeholder HTML diganti server tiap halaman disajikan);
+  SSID/port/password berlaku saat Start berikutnya. Pre-flight Start:
+  ap0 sudah punya IP atau port portal dipakai proses lain = ditolak
+  dengan pesan ramah SEBELUM softAP dinyalakan (perbaikan kejadian
+  EADDRINUSE mentah di HP pengguna saat server lama masih memegang 8080).
+  Belum terverifikasi di perangkat: start-softap WPA2 + SSID ber-spasi
+  lewat root shell dari aplikasi, dan ganti port saat sesi berikutnya.
+
 - Bagian 1 SELESAI dan CI hijau: commit e005357, run 48737336143 success,
   APK debug NasaVoucher-v1.0.0-debug.apk 17.429.772 byte,
   SHA-256 c8bf7e7c7551a23e2b30a0baa480162709b338a048ab2c64082fef3f4ce1e229.
@@ -92,8 +106,8 @@ Requirement lengkap ada di `docs/PRD.md`.
   connect ulang. DNS sengaja tidak diblokir supaya pop-up bisa muncul.
 - Jangan toggle WiFi/airplane mode di HP host saat hotspot jalan — hotspot
   ikut mati.
-- Harga di portal (Rp2.000/1 jam, Rp5.000/3 jam, Rp10.000/1 hari) masih
-  contoh, belum terkonfirmasi pengguna. Jangan anggap final.
+- Harga di portal bisa diubah di tab Pengaturan sejak v1.1.0
+  (default Rp2.000/1 jam, Rp5.000/3 jam, Rp10.000/1 hari).
 - Token admin tidak boleh disebar/ditampilkan ke pembeli. Di versi Python
   token ada di `.admin_token` di HP; di APK simpan di penyimpanan privat
   aplikasi.

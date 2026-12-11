@@ -87,17 +87,51 @@ class VoucherDb(context: Context) : SQLiteOpenHelper(context, "vouchers.db", nul
 
     fun bwLimit(): Int = getSetting("bw_limit_mbps", "10").toIntOrNull() ?: 10
 
+    fun loadSettings(): HotspotSettings {
+        val defaults = HotspotSettings()
+        val loaded = HotspotSettings(
+            ssid = getSetting(HotspotSettings.KEY_SSID, defaults.ssid),
+            port = getSetting(HotspotSettings.KEY_PORT, defaults.port.toString())
+                .toIntOrNull() ?: defaults.port,
+            prefix = getSetting(HotspotSettings.KEY_PREFIX, defaults.prefix),
+            brand = getSetting(HotspotSettings.KEY_BRAND, defaults.brand),
+            price1Hour = getSetting(HotspotSettings.KEY_PRICE_1H, defaults.price1Hour.toString())
+                .toLongOrNull() ?: defaults.price1Hour,
+            price3Hours = getSetting(HotspotSettings.KEY_PRICE_3H, defaults.price3Hours.toString())
+                .toLongOrNull() ?: defaults.price3Hours,
+            price1Day = getSetting(HotspotSettings.KEY_PRICE_1D, defaults.price1Day.toString())
+                .toLongOrNull() ?: defaults.price1Day,
+            password = getSetting(HotspotSettings.KEY_PASSWORD, "")
+        ).normalized()
+        // Data lama/rusak tidak boleh membuat aplikasi gagal jalan:
+        // kalau hasil muatan tidak valid, pakai default.
+        return if (loaded.validationError() == null) loaded else defaults
+    }
+
+    fun saveSettings(settings: HotspotSettings) {
+        val s = settings.normalized()
+        setSetting(HotspotSettings.KEY_SSID, s.ssid)
+        setSetting(HotspotSettings.KEY_PORT, s.port.toString())
+        setSetting(HotspotSettings.KEY_PREFIX, s.prefix)
+        setSetting(HotspotSettings.KEY_BRAND, s.brand)
+        setSetting(HotspotSettings.KEY_PRICE_1H, s.price1Hour.toString())
+        setSetting(HotspotSettings.KEY_PRICE_3H, s.price3Hours.toString())
+        setSetting(HotspotSettings.KEY_PRICE_1D, s.price1Day.toString())
+        setSetting(HotspotSettings.KEY_PASSWORD, s.password)
+    }
+
     @Synchronized
     fun createVouchers(durationMinutes: Double, count: Int): List<String> {
         val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         val random = SecureRandom()
+        val prefix = loadSettings().prefix
         val codes = mutableListOf<String>()
         val db = writableDatabase
         var guard = 0
         while (codes.size < count && guard < count * 40) {
             guard++
             val suffix = (1..4).map { alphabet[random.nextInt(alphabet.length)] }.joinToString("")
-            val code = "NASA$suffix"
+            val code = "$prefix$suffix"
             val v = ContentValues().apply {
                 put("code", code)
                 put("duration_minutes", durationMinutes)
