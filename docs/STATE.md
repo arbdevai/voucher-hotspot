@@ -11,7 +11,13 @@ Requirement lengkap ada di `docs/PRD.md`.
   SHA-256 c8bf7e7c7551a23e2b30a0baa480162709b338a048ab2c64082fef3f4ce1e229.
   Core engine (hotspot, deteksi ap0/upstream WiFi/data seluler, server HTTP,
   iptables, tc HTB, SQLite, sweeper 5 detik), foreground service, UI status.
-- Bagian 2: UI lengkap Voucher/Online/Pengaturan (tab bawah).
+- Bagian 2 SELESAI dan CI hijau: commit 5f4c8ef, run 48737779641 success.
+  UI lengkap Voucher/Online/Pengaturan (tab bawah), foreground service +
+  notifikasi aksi Stop sudah termasuk sejak Bagian 1. Release keystore +
+  4 GitHub secrets terpasang; build release bertanda tangan ikut hijau
+  (NasaVoucher-v1.0.0-release.apk 11.409.630 byte).
+- Bagian 3: polish (throttle deteksi upstream shell, chip bisa digeser,
+  collectAsStateWithLifecycle) + rilis v1.0.0.
 - Fondasi aplikasi Android (package
   `com.arbdevai.nasavoucher`) sebagai versi APK dari voucher hotspot Python
   v1-clean yang sudah terbukti di Redmi 9C (LineageOS 21 / Android 14,

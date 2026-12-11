@@ -42,6 +42,8 @@ object Engine {
     private var db: VoucherDb? = null
     private var server: PortalServer? = null
     @Volatile private var sweeperRunning = false
+    @Volatile private var lastShellUpstreamCheck = 0L
+    @Volatile private var cachedShellUpstream: Pair<String, Boolean>? = null
 
     fun init(context: Context) {
         if (appContext != null) return
@@ -131,16 +133,30 @@ object Engine {
             if (cellular) return "Data Seluler" to true
         } catch (_: Exception) {
         }
-        // Fallback shell: STA WiFi tersambung?
+        // Fallback shell (di-throttle 15 detik agar tidak spam su):
+        // STA WiFi tersambung?
+        val nowMs = System.currentTimeMillis()
+        val cached = cachedShellUpstream
+        if (cached != null && nowMs - lastShellUpstreamCheck < 15_000) return cached
+        lastShellUpstreamCheck = nowMs
         val ssid = ssidFromShell()
-        if (ssid != null) return "WiFi: $ssid" to true
+        if (ssid != null) {
+            val result = "WiFi: $ssid" to true
+            cachedShellUpstream = result
+            return result
+        }
         // Fallback data seluler dari properti radio / interface rmnet.
         val r = RootShell.exec(
             "getprop gsm.network.type; ip -4 addr show 2>/dev/null | grep -E 'rmnet|ccmni' | head -n 3",
             timeoutSec = 10
         )
-        if (r.ok && r.output.contains("inet ")) return "Data Seluler" to true
-        return "Tidak ada upstream" to false
+        val result = if (r.ok && r.output.contains("inet ")) {
+            "Data Seluler" to true
+        } else {
+            "Tidak ada upstream" to false
+        }
+        cachedShellUpstream = result
+        return result
     }
 
     private fun ssidFromShell(): String? {
