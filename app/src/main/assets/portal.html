@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login WiFi - NASA VOUCHER</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #eef2f1; color: #1a2e2b; line-height: 1.5; }
+  .wrap { max-width: 440px; margin: 0 auto; padding: 20px 16px 32px; }
+
+  /* Header */
+  .brand { display: flex; align-items: center; gap: 12px; padding: 6px 2px 18px; }
+  .brand .logo { width: 48px; height: 48px; flex: none; border-radius: 14px; background: #0f766e; display: flex; align-items: center; justify-content: center; }
+  .brand h1 { font-size: 20px; letter-spacing: .5px; color: #0f2e2a; }
+  .brand p { font-size: 13px; color: #5b6f6b; }
+
+  /* Hero */
+  .hero { background: #0f766e; color: #fff; border-radius: 18px; padding: 22px 20px; }
+  .hero h2 { font-size: 22px; line-height: 1.25; }
+  .hero p { margin-top: 6px; font-size: 14px; color: #d7ece8; }
+  .trust { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .trust span { font-size: 12px; font-weight: 600; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 5px 10px; }
+
+  /* Card */
+  .card { background: #fff; border-radius: 18px; padding: 20px; margin-top: 14px; box-shadow: 0 2px 10px rgba(15,46,42,.06); }
+  .card h3 { font-size: 16px; margin-bottom: 4px; }
+  .card .sub { font-size: 13px; color: #5b6f6b; margin-bottom: 14px; }
+
+  label { display: block; font-size: 13px; font-weight: 700; color: #0f2e2a; margin-bottom: 6px; }
+  input { width: 100%; padding: 15px 14px; font-size: 19px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #0f2e2a; border: 2px solid #cbd5d3; border-radius: 12px; background: #f8faf9; outline: none; }
+  input:focus { border-color: #0f766e; background: #fff; }
+  button { width: 100%; margin-top: 12px; padding: 15px; font-size: 16px; font-weight: 700; color: #fff; background: #ea580c; border: none; border-radius: 12px; cursor: pointer; }
+  button:active { background: #c2410c; }
+  .fine { margin-top: 12px; font-size: 12px; color: #7a8a86; text-align: center; }
+
+  .error { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px 14px; border-radius: 12px; font-size: 14px; margin-bottom: 14px; }
+  .ok { background: #f0fdf4; border: 1px solid #86efac; color: #166534; padding: 12px 14px; border-radius: 12px; font-size: 14px; margin-bottom: 14px; }
+
+  /* Steps */
+  .steps { list-style: none; }
+  .steps li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eef2f1; align-items: flex-start; }
+  .steps li:last-child { border-bottom: none; padding-bottom: 0; }
+  .steps .num { width: 26px; height: 26px; flex: none; border-radius: 50%; background: #0f766e; color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .steps b { display: block; font-size: 14px; }
+  .steps span { font-size: 13px; color: #5b6f6b; }
+
+  /* Prices */
+  .price { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 0; border-bottom: 1px solid #eef2f1; }
+  .price:last-child { border-bottom: none; padding-bottom: 0; }
+  .price .dur { font-size: 15px; font-weight: 600; }
+  .price .dur small { display: block; font-size: 12px; font-weight: 400; color: #5b6f6b; }
+  .price .amt { font-size: 16px; font-weight: 800; color: #0f2e2a; white-space: nowrap; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
+  .badge.hot { color: #fff; background: #ea580c; }
+
+  .footer { text-align: center; font-size: 12px; color: #7a8a86; margin-top: 18px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round">
+        <path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.2" r="1.3" fill="#fff" stroke="none"/>
+      </svg>
+    </div>
+    <div>
+      <h1>NASA VOUCHER</h1>
+      <p>WiFi Hotspot &middot; Internet Voucher</p>
+    </div>
+  </div>
+
+  <div class="hero">
+    <h2>Internet cepat, bayar pakai voucher.</h2>
+    <p>Masukkan kode voucher kamu, internet langsung aktif. Tanpa password WiFi.</p>
+    <div class="trust"><span>Aktif instan</span><span>1 kode = 1 HP</span><span>Tanpa ribet</span></div>
+  </div>
+
+  <div class="card">
+    {ERROR}
+    {OK}
+    <h3>Masuk dengan Kode Voucher</h3>
+    <p class="sub">Kode ada di struk / kartu voucher yang kamu beli.</p>
+    <form method="post" action="/login">
+      <label for="code">Kode Voucher</label>
+      <input id="code" name="code" placeholder="NASA1234" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+      <button type="submit">Masuk &amp; Internetan</button>
+    </form>
+    <p class="fine">Kode hanya bisa dipakai 1 perangkat selama masih aktif.</p>
+  </div>
+
+  <div class="card">
+    <h3>Cara Pakai</h3>
+    <ol class="steps">
+      <li><div class="num">1</div><div><b>Beli voucher</b><span>Minta kode ke penjual / kasir.</span></div></li>
+      <li><div class="num">2</div><div><b>Masukkan kode di atas</b><span>Huruf besar semua, contoh: NASA3WUP.</span></div></li>
+      <li><div class="num">3</div><div><b>Internet langsung aktif</b><span>Buka YouTube, Google, atau aplikasi lain.</span></div></li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3>Paket &amp; Harga</h3>
+    <div class="price"><div class="dur">1 Jam<small>Cocok buat sebentar</small></div><div class="amt">Rp2.000</div></div>
+    <div class="price"><div class="dur">3 Jam<span class="badge hot">Paling Laris</span><small>Buat nonton &amp; main game</small></div><div class="amt">Rp5.000</div></div>
+    <div class="price"><div class="dur">1 Hari<span class="badge">Paling Hemat</span><small>Internet seharian penuh</small></div><div class="amt">Rp10.000</div></div>
+  </div>
+
+  <p class="footer">Pop-up login tidak muncul? Buka browser lalu ketik alamat gateway hotspot.<br>Butuh bantuan? Tanya penjual di tempat.</p>
+
+</div>
+<script>
+  var el = document.getElementById('code');
+  if (el) el.addEventListener('input', function () { el.value = el.value.toUpperCase(); });
+</script>
+</body>
+</html>
