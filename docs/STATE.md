@@ -6,7 +6,13 @@ Requirement lengkap ada di `docs/PRD.md`.
 
 ## Status saat ini
 
-- Bagian 1 sedang dikerjakan: fondasi aplikasi Android (package
+- Bagian 1 SELESAI dan CI hijau: commit e005357, run 48737336143 success,
+  APK debug NasaVoucher-v1.0.0-debug.apk 17.429.772 byte,
+  SHA-256 c8bf7e7c7551a23e2b30a0baa480162709b338a048ab2c64082fef3f4ce1e229.
+  Core engine (hotspot, deteksi ap0/upstream WiFi/data seluler, server HTTP,
+  iptables, tc HTB, SQLite, sweeper 5 detik), foreground service, UI status.
+- Bagian 2: UI lengkap Voucher/Online/Pengaturan (tab bawah).
+- Fondasi aplikasi Android (package
   `com.arbdevai.nasavoucher`) sebagai versi APK dari voucher hotspot Python
   v1-clean yang sudah terbukti di Redmi 9C (LineageOS 21 / Android 14,
   root Magisk).

@@ -31,6 +31,17 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,17 +94,54 @@ class MainActivity : ComponentActivity() {
                         delay(3000)
                     }
                 }
+                var tab by remember { mutableIntStateOf(0) }
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    containerColor = Bg
+                    containerColor = Bg,
+                    bottomBar = {
+                        NavigationBar(containerColor = Color.White) {
+                            NavigationBarItem(
+                                selected = tab == 0,
+                                onClick = { tab = 0 },
+                                icon = { Icon(Icons.Filled.Wifi, contentDescription = "Status") },
+                                label = { Text("Status", fontSize = 11.sp) }
+                            )
+                            NavigationBarItem(
+                                selected = tab == 1,
+                                onClick = { tab = 1 },
+                                icon = {
+                                    Icon(
+                                        Icons.Filled.ConfirmationNumber,
+                                        contentDescription = "Voucher"
+                                    )
+                                },
+                                label = { Text("Voucher", fontSize = 11.sp) }
+                            )
+                            NavigationBarItem(
+                                selected = tab == 2,
+                                onClick = { tab = 2 },
+                                icon = { Icon(Icons.Filled.People, contentDescription = "Online") },
+                                label = { Text("Online", fontSize = 11.sp) }
+                            )
+                            NavigationBarItem(
+                                selected = tab == 3,
+                                onClick = { tab = 3 },
+                                icon = { Icon(Icons.Filled.Settings, contentDescription = "Pengaturan") },
+                                label = { Text("Pengaturan", fontSize = 11.sp) }
+                            )
+                        }
+                    }
                 ) { innerPadding ->
-                    StatusScreen(
-                        state = state,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                            .imePadding()
-                    )
+                    val screenModifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .imePadding()
+                    when (tab) {
+                        0 -> StatusScreen(state = state, modifier = screenModifier)
+                        1 -> VoucherScreen(modifier = screenModifier)
+                        2 -> OnlineScreen(modifier = screenModifier)
+                        else -> SettingsScreen(modifier = screenModifier)
+                    }
                 }
             }
         }
